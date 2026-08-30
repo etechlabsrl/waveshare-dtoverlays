@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  Granted by Apple on request, per app. Without it the CarPlay scene never
+	  connects on a real head unit; the phone app still works over Bluetooth.
+	  See README, "Il vincolo CarPlay".
+	-->
+	<key>com.apple.developer.carplay-communication</key>
+	<true/>
+</dict>
+</plist>

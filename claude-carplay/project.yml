@@ -1,0 +1,29 @@
+name: ClaudeCarPlay
+options:
+  bundleIdPrefix: eu.deepinclusion
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+packages:
+  ClaudeAgentKit:
+    path: ClaudeAgentKit
+
+targets:
+  ClaudeCarPlay:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: ClaudeAgentKit
+        product: ClaudeAgentKit
+    info:
+      path: App/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: eu.deepinclusion.claudecarplay
+        CODE_SIGN_ENTITLEMENTS: App/ClaudeCarPlay.entitlements
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
