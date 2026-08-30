@@ -3,11 +3,15 @@
 <plist version="1.0">
 <dict>
 	<!--
-	  Granted by Apple on request, per app. Without it the CarPlay scene never
-	  connects on a real head unit; the phone app still works over Bluetooth.
-	  See README, "Il vincolo CarPlay".
+	  Categoria "voice-based conversational app", introdotta da Apple a febbraio
+	  2026 e richiedibile da iOS 26.4. È la categoria in cui questa app rientra
+	  davvero: nessuna forzatura, nessuna dichiarazione creativa.
+
+	  Va richiesta a https://developer.apple.com/contact/carplay/ e approvata da
+	  Apple prima che il provisioning profile la accetti. Requisiti nel README,
+	  sezione "Ottenere l'entitlement".
 	-->
-	<key>com.apple.developer.carplay-communication</key>
+	<key>com.apple.developer.carplay-voice-based-conversation</key>
 	<true/>
 </dict>
 </plist>

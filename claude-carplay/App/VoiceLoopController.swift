@@ -65,6 +65,10 @@ final class VoiceLoopController: ObservableObject {
     /// Everything the agent said this turn, kept apart from the playback queue
     /// so that "ripeti" still works after "ferma" has emptied it.
     private var lastAnswerChunks: [String] = []
+    /// Consecutive turns that heard nothing. The loop stops after a few so the
+    /// audio session is released instead of being held for the whole drive.
+    private var silentTurns = 0
+    private let maxSilentTurns = 3
     /// Keep the loop going after each answer.
     @Published var handsFree = true
     /// Listen for interrupt words while speaking. Needs the echo canceller.
@@ -114,7 +118,10 @@ final class VoiceLoopController: ObservableObject {
         synthesizer.onFinished = { [weak self] in
             guard let self else { return }
             self.recognizer.stop()
-            if case .failed = self.state { return }
+            if case .failed = self.state {
+                self.releaseAudio()
+                return
+            }
             if self.turnComplete {
                 self.finishTurn()
             } else if self.bargeInEnabled {
@@ -128,14 +135,24 @@ final class VoiceLoopController: ObservableObject {
 
     /// Starts (or resumes) the hands-free loop.
     func begin() {
-        guard state != .listening else { return }
+        switch state {
+        case .listening, .working, .speaking: return
+        default: break
+        }
+
         Task {
             do {
-                try AudioSessionManager.activate()
+                // Leaving idle is what puts the voice-control template on the
+                // CarPlay screen, and the guide only permits recording while
+                // that template is showing. So the state change comes first,
+                // the audio session second, the microphone last.
+                state = .connecting
                 guard await SpeechRecognizerService.requestAuthorization() else {
                     fail("Permesso microfono o riconoscimento vocale negato.")
                     return
                 }
+                try AudioSessionManager.activateForVoice()
+                silentTurns = 0
                 try await ensureSession()
                 startListening()
             } catch {
@@ -145,13 +162,23 @@ final class VoiceLoopController: ObservableObject {
     }
 
     /// Stops everything and releases the audio route.
+    ///
+    /// Leaves `handsFree` alone: it is the user's preference, not loop state.
     func end() {
-        handsFree = false
-        recognizer.stop()
         synthesizer.reset()
         streamTask?.cancel()
         streamTask = nil
+        goIdle()
+    }
+
+    /// Back to rest, with the car's own audio handed back.
+    private func goIdle() {
         state = .idle
+        releaseAudio()
+    }
+
+    private func releaseAudio() {
+        recognizer.stop()
         AudioSessionManager.deactivate()
     }
 
@@ -232,10 +259,17 @@ final class VoiceLoopController: ObservableObject {
 
     private func handleUtterance(_ text: String) {
         guard !text.isEmpty else {
-            // Heard nothing. Keep listening rather than dropping the loop.
-            if handsFree { startListening() } else { state = .idle }
+            silentTurns += 1
+            // Holding the microphone open through a silent drive would keep the
+            // car's own audio muted for no reason.
+            guard silentTurns < maxSilentTurns, handsFree else {
+                goIdle()
+                return
+            }
+            startListening()
             return
         }
+        silentTurns = 0
         perform(VoiceCommandRouter.command(for: text))
     }
 
@@ -245,8 +279,7 @@ final class VoiceLoopController: ObservableObject {
             // Stop the voice but keep the queue: "continua" needs to know where
             // it got to, and "ripeti" needs the answer to still exist.
             synthesizer.cancel()
-            state = .idle
-            if handsFree { startListening() }
+            if handsFree { startListening() } else { goIdle() }
 
         case .repeatLast:
             guard !lastAnswerChunks.isEmpty else {
@@ -366,7 +399,7 @@ final class VoiceLoopController: ObservableObject {
         if handsFree {
             startListening()
         } else {
-            state = .idle
+            goIdle()
         }
     }
 

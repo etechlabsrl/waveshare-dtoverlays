@@ -3,10 +3,18 @@ import Combine
 
 /// The car screen.
 ///
-/// CarPlay templates are deliberately coarse — a list and a voice-control
-/// modal — because the driver should be operating this by voice. The screen
-/// exists to show *state* (is it listening, is Claude working, is it talking)
-/// and to offer the few taps worth making at a red light.
+/// Built to the rules for a CarPlay **voice-based conversational app**:
+///
+/// * *"Must have a primary modality of voice upon launch."* The loop starts
+///   when the scene connects — the driver never has to reach for the screen.
+/// * *"Recording features may be used, but only in conjunction with the voice
+///   control template."* The template is presented for every non-idle state
+///   and dismissed on idle, which is exactly when the microphone is open.
+/// * *"Don't show text or imagery in response to queries."* Claude's answers
+///   are spoken, never drawn: the list shows only what the app is doing, and
+///   the transcript lives on the phone.
+///
+/// Two templates deep, well inside the depth limit of 3 for this category.
 @MainActor
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
 
@@ -28,6 +36,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         interfaceController.setRootTemplate(template, animated: true, completion: nil)
 
         observeLoop()
+
+        // Voice is the primary modality: start listening on connect rather than
+        // waiting for a tap. `begin()` is a no-op if a turn is already running.
+        loop.begin()
     }
 
     func templateApplicationScene(_ scene: CPTemplateApplicationScene,
