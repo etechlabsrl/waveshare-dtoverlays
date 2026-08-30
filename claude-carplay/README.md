@@ -177,8 +177,28 @@ elenca `kSecAttrAccessibleWhenUnlocked`, `…WhenUnlockedThisDeviceOnly` e
 `…WhenPasscodeSetThisDeviceOnly` come illeggibili in quello stato. Con uno di
 quelli l'app funzionerebbe alla scrivania e fallirebbe in auto.
 
-Per provare la scena CarPlay senza hardware: Xcode → Simulatore → I/O →
-External Displays → CarPlay.
+### Prima build: togli l'entitlement
+
+**La firma fallisce finché Apple non approva la richiesta.** Il guide è
+esplicito: *"Xcode and Simulator require a Provisioning Profile that supports
+CarPlay"* — vale anche per il simulatore, non solo per il device. Con la chiave
+CarPlay in `ClaudeCarPlay.entitlements` e nessun profilo che la contenga, non
+compili nulla.
+
+Quindi il primo giorno si lavora così: commenta la chiave nell'entitlements e
+compila. Perdi lo schermo del cruscotto, non il resto — il loop vocale, la
+sessione, la sintesi e la dettatura funzionano tutti sull'app iPhone, che è
+l'80% di ciò che c'è da far funzionare. Rimetti la chiave quando il profilo
+aggiornato arriva.
+
+In parallelo manda la richiesta: l'approvazione non è immediata e non c'è
+motivo di aspettare di aver finito il codice per inviarla. Serve un account
+Apple Developer Program attivo (99 €/anno) — le richieste di entitlement non
+sono disponibili con un account gratuito.
+
+Per provare la scena CarPlay senza hardware, una volta approvato: Xcode →
+Simulatore → I/O → External Displays → CarPlay. Esiste anche CarPlay Simulator,
+un'app Mac separata inclusa negli Additional Tools for Xcode.
 
 ---
 
